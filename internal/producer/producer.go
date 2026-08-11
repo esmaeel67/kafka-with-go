@@ -45,6 +45,14 @@ func NewKafkaProducer(topic string) *KafkaProducer {
 	}
 }
 
-func (p *KafkaProducer) Product(msg string) {
+func (p *KafkaProducer) Produce(msg string) {
 
+	err := p.producer.Produce(&kafka.Message{
+		TopicPartition: kafka.TopicPartition{Topic: &p.topic, Partition: kafka.PartitionAny},
+		Value:          []byte(msg),
+	}, nil)
+
+	if err != nil {
+		fmt.Printf("error producing msg := %v \n", err)
+	}
 }
