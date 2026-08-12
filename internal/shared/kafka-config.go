@@ -6,10 +6,12 @@ type KafkaConfig struct {
 	Host          string
 }
 
+var BootstrapServers = "localhost:9092"
+
 func NewKafkaConfig() *KafkaConfig {
 	return &KafkaConfig{
 		Topic:         "local_topic",
 		ConsumerGroup: "local_cg",
-		Host:          "localhost",
+		Host:          BootstrapServers,
 	}
 }

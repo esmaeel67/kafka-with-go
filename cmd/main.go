@@ -6,7 +6,10 @@ import (
 
 	"github.com/esmaeel67/kafka-with-go/internal/consumer"
 	"github.com/esmaeel67/kafka-with-go/internal/producer"
+	"github.com/esmaeel67/kafka-with-go/internal/shared"
 )
+
+const kafkaBootstrapServers = "localhost:9092"
 
 type Server struct {
 	producer *producer.KafkaProducer
@@ -15,6 +18,8 @@ type Server struct {
 }
 
 func NewServer() *Server {
+	shared.BootstrapServers = kafkaBootstrapServers
+
 	msgCH := make(chan string, 64)
 	c, err := consumer.NewKafkaConsumer(msgCH)
 	if err != nil {
