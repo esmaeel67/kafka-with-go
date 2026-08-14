@@ -62,10 +62,10 @@ func (p *KafkaProducer) handleDeliveryEvents() {
 	}
 }
 
-func (p *KafkaProducer) Produce(msg string) {
+func (p *KafkaProducer) Produce(msg []byte) {
 	err := p.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{Topic: &p.topic, Partition: kafka.PartitionAny},
-		Value:          []byte(msg),
+		Value:          msg,
 	}, nil)
 
 	if err != nil {
