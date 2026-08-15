@@ -7,17 +7,37 @@ import (
 	"github.com/esmaeel67/kafka-with-go/internal/shared"
 )
 
+type producerClient interface {
+	Produce(msg *kafka.Message, deliveryChan chan kafka.Event) error
+	Events() chan kafka.Event
+}
+
 type KafkaProducer struct {
-	producer *kafka.Producer
+	producer producerClient
 	topic    string
+}
+
+func resolveTopic(topic, defaultTopic string) string {
+	if topic == "" {
+		return defaultTopic
+	}
+	return topic
+}
+
+func newKafkaProducer(topic string, client producerClient) *KafkaProducer {
+	p := &KafkaProducer{
+		producer: client,
+		topic:    topic,
+	}
+
+	go p.handleDeliveryEvents()
+
+	return p
 }
 
 func NewKafkaProducer(topic string) *KafkaProducer {
 	cfg := shared.NewKafkaConfig()
-
-	if topic == "" {
-		topic = cfg.Topic
-	}
+	topic = resolveTopic(topic, cfg.Topic)
 
 	p, err := kafka.NewProducer(&kafka.ConfigMap{
 		"bootstrap.servers": cfg.Host,
@@ -26,30 +46,26 @@ func NewKafkaProducer(topic string) *KafkaProducer {
 		panic(err)
 	}
 
-	go func() {
-		for e := range p.Events() {
-			switch ev := e.(type) {
-			case *kafka.Message:
-				if ev.TopicPartition.Error != nil {
-					fmt.Printf("Delivered failed: %v\n", ev.TopicPartition)
-				} else {
-					fmt.Printf("Delivered message to %v\n", ev.TopicPartition)
-				}
+	return newKafkaProducer(topic, p)
+}
+
+func (p *KafkaProducer) handleDeliveryEvents() {
+	for e := range p.producer.Events() {
+		switch ev := e.(type) {
+		case *kafka.Message:
+			if ev.TopicPartition.Error != nil {
+				fmt.Printf("Delivered failed: %v\n", ev.TopicPartition)
+			} else {
+				fmt.Printf("Delivered message to %v\n", ev.TopicPartition)
 			}
 		}
-	}()
-
-	return &KafkaProducer{
-		producer: p,
-		topic:    topic,
 	}
 }
 
-func (p *KafkaProducer) Produce(msg string) {
-
+func (p *KafkaProducer) Produce(msg []byte) {
 	err := p.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{Topic: &p.topic, Partition: kafka.PartitionAny},
-		Value:          []byte(msg),
+		Value:          msg,
 	}, nil)
 
 	if err != nil {
